@@ -23,6 +23,30 @@
     font-family: Georgia, "Times New Roman", serif;
     font-size: 5rem;
     font-weight: 500;
+    line-height: 0.98;
+}
+
+.about-lede {
+    max-width: 550px;
+    margin: 1.5rem 0 0;
+    color: var(--color-muted);
+    font-size: 1.15rem;
+    line-height: 1.7;
+}
+
+.about-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
+    gap: clamp(2rem, 7vw, 6rem);
+    align-items: start;
+    border-top: 1px solid var(--color-border);
+    padding-top: 2.5rem;
+}
+
+.story-section h2,
+.contact-panel h2 {
+    max-width: 520px;
+    margin: 0;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 2rem;
     font-weight: 500;

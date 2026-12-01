@@ -58,26 +58,45 @@ app.post('/api/register', async (req, res) => {
     try {
         const { fname, lname, email, password } = req.body;
 
-        if (!fname || !lname || !email || !password) {
+        if (
+            typeof fname !== 'string' || !fname.trim() ||
+            typeof lname !== 'string' || !lname.trim() ||
+            typeof email !== 'string' || !email.trim() ||
+            typeof password !== 'string'
+        ) {
             return res.status(400).json({ error: 'All fields are required' });
         }
 
-        const existingUser = await User.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+            return res.status(400).json({ error: 'Please enter a valid email address' });
+        }
+        if (password.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters' });
+        }
+        if (fname.trim().length > 100 || lname.trim().length > 100) {
+            return res.status(400).json({ error: 'Names must be 100 characters or fewer' });
+        }
+
+        const existingUser = await User.findOne({ email: normalizedEmail });
         if (existingUser) {
             return res.status(400).json({ error: 'Email already exists' });
         }
 
         const passwordHash = await bcrypt.hash(password, 12);
         await User.create({
-            fname,
-            lname,
-            email,
+            fname: fname.trim(),
+            lname: lname.trim(),
+            email: normalizedEmail,
             password: passwordHash
         });
-
+        console.log(`New user registered: ${normalizedEmail}`);
         res.status(201).json({ message: 'User saved successfully' });
     } catch (error) {
         console.error('Failed to save user:', error);
+        if (error?.code === 11000) {
+            return res.status(400).json({ error: 'Email already exists' });
+        }
         res.status(500).json({ error: 'Failed to save user' });
     }
 });
@@ -208,8 +227,13 @@ app.post('/api/login', async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
-        if (!user || !password) {
+        if (typeof email !== 'string' || typeof password !== 'string') {
+            console.warn('Login attempt with missing email or password');
+            return res.status(401).json({ error: 'Invalid email or password' });
+        }
+
+        const user = await User.findOne({ email: email.trim().toLowerCase() });
+        if (!user) {
             return res.status(401).json({ error: 'Invalid email or password' });
         }
 
@@ -259,6 +283,9 @@ app.get('/api/test', (req, res) => {
 async function startServer() {
     if (!process.env.MONGODB_URI) {
         throw new Error('MONGODB_URI is not set in the .env file');
+    }
+    if (!process.env.JWT_SECRET) {
+        throw new Error('JWT_SECRET is not set in the .env file');
     }
 
     await mongoose.connect(process.env.MONGODB_URI);
